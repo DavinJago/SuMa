@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+}
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Member {
+  id           Int               @id @default(autoincrement())
+  code         String            @unique
+  name         String
+  phone        String            @unique
+  address      String?
+  active       Boolean           @default(true)
+  balance      Int               @default(0)
+  createdAt    DateTime          @default(now())
+  transactions Transaction[]
+  messages     WhatsappMessage[]
+}
+
+model WasteType {
+  id           Int               @id @default(autoincrement())
+  name         String            @unique
+  pricePerUnit Int
+  unit         String            @default("kg")
+  active       Boolean           @default(true)
+  items        TransactionItem[]
+}
+
+model Transaction {
+  id        Int               @id @default(autoincrement())
+  type      TransactionType
+  memberId  Int
+  member    Member            @relation(fields: [memberId], references: [id])
+  total     Int
+  note      String?
+  date      DateTime
+  createdAt DateTime          @default(now())
+  items     TransactionItem[]
+  messages  WhatsappMessage[]
+
+  @@index([date])
+  @@index([memberId])
+}
+
+model TransactionItem {
+  id            Int         @id @default(autoincrement())
+  transactionId Int
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  wasteTypeId   Int
+  wasteType     WasteType   @relation(fields: [wasteTypeId], references: [id])
+  quantity      Float
+  unitPrice     Int
+  subtotal      Int
+
+  @@index([transactionId])
+  @@index([wasteTypeId])
+}
+
+model WhatsappMessage {
+  id            Int          @id @default(autoincrement())
+  waMessageId   String?      @unique
+  memberId      Int
+  member        Member       @relation(fields: [memberId], references: [id])
+  transactionId Int?
+  transaction   Transaction? @relation(fields: [transactionId], references: [id])
+  status        String
+  error         String?      @db.Text
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([memberId])
+  @@index([transactionId])
+}
